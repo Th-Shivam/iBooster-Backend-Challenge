@@ -45,6 +45,7 @@ npm install
 | `DB_PATH` | `data/events.db` | SQLite database file path |
 | `POLL_INTERVAL_MS` | `2000` | Worker polling interval (ms) |
 | `MAX_RETRIES` | `5` | Max delivery attempts before marking `needs_attention` |
+| `ATS_REQUEST_TIMEOUT_MS` | `10000` | Timeout for each ATS HTTP request (ms) |
 
 ## Quick Start
 
@@ -156,7 +157,9 @@ curl http://127.0.0.1:3000/events/evt-101
 npm test
 ```
 
-The test suite covers: input validation, idempotency, conflict detection, normal delivery, `retry-*` recovery, `lost-*` recovery without duplicates, restart recovery, and `needs_attention` escalation. Tests use isolated ports (3099/4399) and a separate database so they won't interfere with a running dev instance.
+Run individual layers with `npm run test:unit` and `npm run test:integration`.
+
+The unit suite covers validation/idempotency, persistence constraints, ATS HTTP/network handling, retry/backoff, lost-response reconciliation, and status transitions. The integration suite covers input validation, idempotency/conflicts, concurrent duplicate requests, normal delivery, `retry-*` recovery, `lost-*` recovery without duplicates, restart recovery, and `needs_attention` escalation. Integration tests use isolated ports (3099/4399) and a separate database so they won't interfere with a running dev instance.
 
 ## Verifying Delivery Scenarios
 
@@ -287,7 +290,7 @@ The `data/` directory is excluded from Git. To reset all state, delete `data/eve
 | `outcome` | TEXT | Interview result |
 | `status` | TEXT | `pending`, `delivered`, or `needs_attention` |
 | `receipt_id` | TEXT | ATS receipt ID (null until delivered) |
-| `attempts` | INTEGER | Number of delivery attempts |
+| `attempts` | INTEGER | Delivery-recovery failures consumed from the retry budget |
 | `created_at` | TEXT | When the event was accepted |
 | `updated_at` | TEXT | Last status change |
 

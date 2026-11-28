@@ -28,16 +28,30 @@ function startProc(cmd, args, env = {}) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
+    let settled = false;
+    const timeout = setTimeout(() => fail(new Error(`Process startup timeout:\n${output}`)), 10_000);
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      reject(error);
+    };
+    const ready = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve(proc);
+    };
     const handler = (data) => {
       output += data.toString();
       if (output.toLowerCase().includes('listening')) {
-        resolve(proc);
+        ready();
       }
     };
     proc.stdout.on('data', handler);
     proc.stderr.on('data', handler);
-    proc.on('error', reject);
-    setTimeout(() => reject(new Error('Process startup timeout')), 10_000);
+    proc.on('error', fail);
+    proc.on('exit', (code, signal) => fail(new Error(`Process exited during startup (${code ?? signal}):\n${output}`)));
   });
 }
 
@@ -175,12 +189,18 @@ describe('ATS delivery — normal', () => {
     cleanState();
   });
 
-  it('6. delivers event and sets status to delivered with receiptId', async () => {
-    await post('/events', { eventId: 'del-1', applicationId: 'app-1', outcome: 'pass' });
+  it('6. delivers concurrent duplicate submissions exactly once', async () => {
+    const event = { eventId: 'del-1', applicationId: 'app-1', outcome: 'pass' };
+    const responses = await Promise.all([post('/events', event), post('/events', event)]);
+    assert.deepEqual(responses.map((response) => response.status), [202, 202]);
     await wait(2000);
     const r = await get('/events/del-1');
     assert.equal(r.body.status, 'delivered');
     assert.ok(r.body.receiptId);
+
+    const atsRes = await (await fetch(`${ATS_URL}/results?eventId=del-1`)).json();
+    assert.equal(atsRes.results.length, 1);
+    assert.equal(atsRes.results[0].receiptId, r.body.receiptId);
   });
 });
 

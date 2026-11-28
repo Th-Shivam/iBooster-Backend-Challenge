@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test --test-timeout 30000 src/app.test.js",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node src/unit.test.js",
+    "test:integration": "node src/app.test.js",
     "mock-ats": "node challenge/mock-ats.mjs"
   },
   "keywords": [],
