@@ -73,4 +73,21 @@ router.post('/', (req, res) => {
   return res.status(202).json({ eventId, applicationId, outcome, status: 'pending' });
 });
 
+// GET /events/:eventId — look up event status
+router.get('/:eventId', (req, res) => {
+  const event = findEvent.get(req.params.eventId);
+
+  if (!event) {
+    return res.status(404).json({ error: 'Event not found.' });
+  }
+
+  return res.json({
+    eventId: event.event_id,
+    applicationId: event.application_id,
+    outcome: event.outcome,
+    status: event.status,
+    receiptId: event.receipt_id ?? null,
+  });
+});
+
 export default router;
