@@ -3,6 +3,7 @@ import { submitResult, findResult } from './ats-client.js';
 
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS) || 2000;
 const MAX_BACKOFF_MS = 60_000;
+const MAX_RETRIES = Number(process.env.MAX_RETRIES) || 5;
 
 // Prepared statements
 const getPending = db.prepare(`
@@ -48,6 +49,13 @@ function isReadyForRetry(event) {
 /** Process a single pending event */
 async function processEvent(event) {
   const { event_id: eventId, application_id: applicationId, outcome } = event;
+
+  // If retries exhausted, mark as needs_attention
+  if (event.attempts >= MAX_RETRIES) {
+    markNeedsAttention.run({ eventId });
+    console.log(`[worker] ${eventId} — max retries (${MAX_RETRIES}) reached, marked needs_attention`);
+    return;
+  }
 
   // If we've tried before, check the ATS first to avoid duplicate records
   if (event.attempts > 0) {
