@@ -1,4 +1,5 @@
 import express from 'express';
+import eventsRouter from './routes/events.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -9,6 +10,10 @@ app.use(express.json());
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+// Event routes
+app.use('/events', eventsRouter);
+
 
 const server = app.listen(PORT, () => {
   console.log(`Event relay listening on http://127.0.0.1:${PORT}`);
