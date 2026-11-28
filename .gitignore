@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+.mock-ats-state.json
+.mock-ats-state.json.tmp
+data/
+iBooster-Backend-Challenge.zip
